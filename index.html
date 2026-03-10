@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>./ Leila Tupil</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg1: #ffe8f1;
+      --bg2: #ffd7e7;
+      --text: #5b2440;
+      --text-dark: #3d1427;
+      --glass: rgba(255, 255, 255, 0.55);
+      --glass-strong: rgba(255, 255, 255, 0.82);
+      --shadow: rgba(101, 43, 69, 0.18);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+      color: var(--text);
+    }
+
+    .app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255,255,255,0.22), transparent 34%),
+        linear-gradient(180deg, #ffe7f1 0%, #ffd6e7 100%);
+    }
+
+    #bgCanvas,
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #bgCanvas { z-index: 1; }
+    #gameCanvas { z-index: 2; }
+
+    .title-wrap {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .title {
+      display: inline-block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(46px, 7vw, 102px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.08em;
+      color: #fff8fc;
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      transition: opacity 2s ease, transform 2s ease, filter 0.3s ease;
+      cursor: pointer;
+      pointer-events: auto;
+      user-select: none;
+      text-align: center;
+      background: transparent;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+      text-shadow:
+        0 1px 0 #f8d2e1,
+        0 2px 0 #f2c3d6,
+        0 3px 0 #ebb4cb,
+        0 4px 0 #e4a5c0,
+        0 5px 0 #dd96b5,
+        0 6px 0 #d687aa,
+        0 7px 0 #cf789f,
+        0 8px 0 #c86995,
+        0 10px 0 #be5f8b,
+        0 14px 20px rgba(93, 31, 58, 0.18),
+        0 22px 40px rgba(93, 31, 58, 0.22);
+    }
+
+    .title.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .title:hover {
+      filter: brightness(1.03) drop-shadow(0 10px 24px rgba(91, 36, 64, 0.16));
+    }
+
+    .menu {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.96);
+      width: min(92vw, 430px);
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.72);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px var(--shadow);
+      border-radius: 26px;
+      padding: 22px;
+      z-index: 6;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .menu h2 {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--text-dark);
+      text-align: center;
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
+    .menu p {
+      text-align: center;
+      font-size: 14px;
+      color: rgba(61, 20, 39, 0.78);
+      margin-bottom: 18px;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu button {
+      border: 0;
+      border-radius: 18px;
+      padding: 16px 18px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    .menu button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      cursor: pointer;
+    }
+
+    .play-btn {
+      color: var(--text-dark);
+      background: var(--glass-strong);
+    }
+
+    .soon-btn {
+      background: rgba(255,255,255,0.32);
+      color: rgba(61, 20, 39, 0.45);
+      opacity: 0.72;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 5;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .hud.active {
+      display: flex;
+    }
+
+    .panel {
+      background: rgba(255,255,255,0.52);
+      border: 1px solid rgba(255,255,255,0.74);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(103,45,71,0.14);
+      border-radius: 20px;
+      padding: 14px 16px;
+    }
+
+    .panel h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin-bottom: 8px;
+      color: rgba(61, 20, 39, 0.7);
+    }
+
+    .counts {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(44px, auto));
+      gap: 10px;
+    }
+
+    .count {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dark);
+    }
+
+    .count img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(255, 224, 236, 0.34);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .message {
+      width: min(92vw, 640px);
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(255,255,255,0.84);
+      box-shadow: 0 28px 70px rgba(103,45,71,0.2);
+      border-radius: 28px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .message h3 {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--text-dark);
+      font-size: clamp(34px, 5vw, 54px);
+      margin-bottom: 12px;
+    }
+
+    .message p {
+      color: var(--text-dark);
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    .message button {
+      margin-top: 18px;
+      border: 0;
+      border-radius: 16px;
+      padding: 13px 18px;
+      background: rgba(255,255,255,0.96);
+      color: var(--text-dark);
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    @media (max-width: 720px) {
+      .counts {
+        grid-template-columns: repeat(3, minmax(44px, auto));
+      }
+
+      .message p {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <canvas id="bgCanvas"></canvas>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="title-wrap">
+      <div class="title" id="title">./ LEILA TUPIL</div>
+    </div>
+
+    <div class="menu" id="menu">
+      <h2>Choose a mode</h2>
+      <p>Select a game mode to begin</p>
+      <div class="menu-buttons">
+        <button class="play-btn" id="playBtn">./ Collect All Tulips</button>
+        <button class="soon-btn" disabled>./ Soon</button>
+        <button class="soon-btn" disabled>./ Soon</button>
+      </div>
+    </div>
+
+    <div class="hud" id="hud">
+      <div class="panel">
+        <h3>Goal</h3>
+        <div>Collect each tulip 10 times</div>
+      </div>
+
+      <div class="panel">
+        <h3>Progress</h3>
+        <div class="counts" id="counts"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="message">
+        <h3 id="resultHeading">./ Finished</h3>
+        <p id="resultText"></p>
+        <button id="restartBtn">./ Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+
+    const gameCanvas = document.getElementById('gameCanvas');
+    const ctx = gameCanvas.getContext('2d');
+
+    const title = document.getElementById('title');
+    const menu = document.getElementById('menu');
+    const playBtn = document.getElementById('playBtn');
+    const hud = document.getElementById('hud');
+    const countsEl = document.getElementById('counts');
+    const overlay = document.getElementById('overlay');
+    const resultHeading = document.getElementById('resultHeading');
+    const resultText = document.getElementById('resultText');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const playerImg = new Image();
+    playerImg.src = '1.png';
+
+    const goodItems = ['2.png', '3.png', '4.png', '5.png', '6.png'];
+    const badItem = '7.png';
+
+    const itemImages = {};
+    [...goodItems, badItem].forEach(src => {
+      const img = new Image();
+      img.src = src;
+      itemImages[src] = img;
+    });
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+
+    function fitCanvas() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      bgCanvas.width = W;
+      bgCanvas.height = H;
+      gameCanvas.width = W;
+      gameCanvas.height = H;
+
+      player.y = H - player.h - 20;
+      if (player.x + player.w > W) player.x = W - player.w;
+      if (player.x < 0) player.x = 0;
+    }
+
+    window.addEventListener('resize', fitCanvas);
+
+    const targetPerItem = 10;
+    const progress = {
+      '2.png': 0,
+      '3.png': 0,
+      '4.png': 0,
+      '5.png': 0,
+      '6.png': 0
+    };
+
+    function renderCounts() {
+      countsEl.innerHTML = '';
+      goodItems.forEach(src => {
+        const el = document.createElement('div');
+        el.className = 'count';
+        el.innerHTML = `
+          <img src="${src}" alt="">
+          <span>${progress[src]}/${targetPerItem}</span>
+        `;
+        countsEl.appendChild(el);
+      });
+    }
+
+    renderCounts();
+
+    const player = {
+      x: W * 0.5 - 50,
+      y: H - 120,
+      w: 100,
+      h: 100,
+      speed: 8
+    };
+
+    let leftPressed = false;
+    let rightPressed = false;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        leftPressed = true;
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowRight') {
+        rightPressed = true;
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft') {
+        leftPressed = false;
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowRight') {
+        rightPressed = false;
+        e.preventDefault();
+      }
+    });
+
+    setTimeout(() => {
+      title.classList.add('visible');
+    }, 1000);
+
+    title.addEventListener('click', () => {
+      menu.classList.toggle('open');
+    });
+
+    playBtn.addEventListener('click', () => {
+      startGame();
+      menu.classList.remove('open');
+    });
+
+    restartBtn.addEventListener('click', () => {
+      overlay.classList.remove('show');
+      menu.classList.add('open');
+      resetGame();
+      gameRunning = false;
+      title.style.display = 'block';
+      hud.classList.remove('active');
+      clearGameCanvas();
+    });
+
+    const titleParticles = [];
+    let particleTimer = 0;
+
+    function getTitleCenter() {
+      const rect = title.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2
+      };
+    }
+
+    function spawnTitleParticle() {
+      if (!title.classList.contains('visible') || title.style.display === 'none') return;
+
+      const center = getTitleCenter();
+      const src = goodItems[Math.floor(Math.random() * goodItems.length)];
+      const size = 30 + Math.random() * 40;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2 + Math.random() * 3.2;
+
+      titleParticles.push({
+        img: itemImages[src],
+        x: center.x,
+        y: center.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size,
+        rotation: Math.random() * Math.PI * 2,
+        vr: (-0.05 + Math.random() * 0.1),
+        alpha: 0.96
+      });
+    }
+
+    function animateBackground() {
+      particleTimer++;
+      if (particleTimer >= 8) {
+        particleTimer = 0;
+        spawnTitleParticle();
+      }
+
+      bgCtx.clearRect(0, 0, W, H);
+
+      const glow = bgCtx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.6);
+      glow.addColorStop(0, 'rgba(255,255,255,0.18)');
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      bgCtx.fillStyle = glow;
+      bgCtx.fillRect(0, 0, W, H);
+
+      for (let i = titleParticles.length - 1; i >= 0; i--) {
+        const p = titleParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.vr;
+
+        bgCtx.save();
+        bgCtx.globalAlpha = p.alpha;
+        bgCtx.translate(p.x, p.y);
+        bgCtx.rotate(p.rotation);
+        bgCtx.drawImage(p.img, -p.size / 2, -p.size / 2, p.size, p.size);
+        bgCtx.restore();
+
+        if (
+          p.x < -p.size * 2 ||
+          p.x > W + p.size * 2 ||
+          p.y < -p.size * 2 ||
+          p.y > H + p.size * 2
+        ) {
+          titleParticles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animateBackground);
+    }
+
+    const fallingItems = [];
+    let gameRunning = false;
+    let gameAnimationId = null;
+    let lastSpawn = 0;
+
+    function clearGameCanvas() {
+      ctx.clearRect(0, 0, W, H);
+    }
+
+    function resetGame() {
+      goodItems.forEach(src => progress[src] = 0);
+      renderCounts();
+      fallingItems.length = 0;
+      leftPressed = false;
+      rightPressed = false;
+      player.x = W * 0.5 - player.w / 2;
+    }
+
+    function startGame() {
+      resetGame();
+      gameRunning = true;
+      title.style.display = 'none';
+      hud.classList.add('active');
+      overlay.classList.remove('show');
+      lastSpawn = 0;
+
+      cancelAnimationFrame(gameAnimationId);
+      gameAnimationId = requestAnimationFrame(gameLoop);
+    }
+
+    function spawnFallingItem() {
+      const isBad = Math.random() < 0.14;
+      const type = isBad ? badItem : goodItems[Math.floor(Math.random() * goodItems.length)];
+      const size = type === badItem ? 72 : 64;
+
+      fallingItems.push({
+        type,
+        img: itemImages[type],
+        x: Math.random() * (W - size),
+        y: -size - 10,
+        w: size,
+        h: size,
+        speed: 2.7 + Math.random() * 2.1,
+        rotation: Math.random() * Math.PI * 2,
+        vr: (-0.05 + Math.random() * 0.1)
+      });
+    }
+
+    function updatePlayer() {
+      if (leftPressed) player.x -= player.speed;
+      if (rightPressed) player.x += player.speed;
+
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.w > W) player.x = W - player.w;
+    }
+
+    function drawPlayer() {
+      ctx.drawImage(playerImg, player.x, player.y, player.w, player.h);
+    }
+
+    function intersects(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function drawItems() {
+      for (const item of fallingItems) {
+        ctx.save();
+        ctx.translate(item.x + item.w / 2, item.y + item.h / 2);
+        ctx.rotate(item.rotation);
+        ctx.drawImage(item.img, -item.w / 2, -item.h / 2, item.w, item.h);
+        ctx.restore();
+      }
+    }
+
+    function allCollected() {
+      return goodItems.every(src => progress[src] >= targetPerItem);
+    }
+
+    function finishGame(win) {
+      gameRunning = false;
+      cancelAnimationFrame(gameAnimationId);
+      overlay.classList.add('show');
+      resultHeading.textContent = win ? './ Congratulations' : './ Game Over';
+
+      if (win) {
+        resultText.textContent = 'Leila is a big star and she collected all the tulips for her bouquet! Congratulations!';
+      } else {
+        resultText.textContent = 'You picked up the garden gnome and he stole all your flowers. Next time you will definitely be luckier.';
+      }
+    }
+
+    function updateItems() {
+      for (let i = fallingItems.length - 1; i >= 0; i--) {
+        const item = fallingItems[i];
+        item.y += item.speed;
+        item.rotation += item.vr;
+
+        if (intersects(player, item)) {
+          if (item.type === badItem) {
+            finishGame(false);
+            return;
+          }
+
+          if (progress[item.type] < targetPerItem) {
+            progress[item.type]++;
+            renderCounts();
+          }
+
+          fallingItems.splice(i, 1);
+
+          if (allCollected()) {
+            finishGame(true);
+            return;
+          }
+
+          continue;
+        }
+
+        if (item.y > H + item.h + 20) {
+          fallingItems.splice(i, 1);
+        }
+      }
+    }
+
+    function gameLoop(time) {
+      if (!gameRunning) return;
+
+      clearGameCanvas();
+
+      if (!lastSpawn || time - lastSpawn > 520) {
+        spawnFallingItem();
+        lastSpawn = time;
+      }
+
+      updatePlayer();
+      updateItems();
+      drawItems();
+      drawPlayer();
+
+      gameAnimationId = requestAnimationFrame(gameLoop);
+    }
+
+    fitCanvas();
+    animateBackground();
+  </script>
+</body>
+</html>
